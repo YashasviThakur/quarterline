@@ -1,0 +1,8 @@
+.venv
+.env
+.hydradb
+data
+benchmark/results
+**/__pycache__
+cache/embed.sqlite
+.git

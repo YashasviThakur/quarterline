@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.hydradb/
+data/
+cache/embed.sqlite
+.env

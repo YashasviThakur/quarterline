@@ -1,0 +1,16 @@
+# Render free web service. QL_API_KEY is entered in the dashboard, never committed.
+services:
+  - type: web
+    name: quarterline
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: QL_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: QL_MODEL
+        value: qwen/qwen3.8-27b
+      - key: QL_REASONING
+        value: none
+      - key: QL_API_KEY
+        sync: false
