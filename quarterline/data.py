@@ -85,4 +85,5 @@ def chunks(call, size=220, overlap=30):
 
 def tokens(text):
     """Rough token count, used only to fill a budget; reported counts come from the model."""
-    return int(len(text.split()) * 1.33) + 1
+    # the model reads every digit and punctuation mark as its own token, so words alone undercount figure tables
+    return int(len(re.findall(r"\d|[A-Za-z]+|[^\sA-Za-z\d]", text)) * 1.1) + 1

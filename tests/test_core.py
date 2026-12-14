@@ -28,6 +28,11 @@ class Grader(unittest.TestCase):
         self.assertLess(score.score("$17 million", "$17 million, $52 million")["correct"], 1.0)
 
 
+class Budget(unittest.TestCase):
+    def test_digits_count_one_each(self):
+        self.assertGreater(data.tokens("$331.5 million in 2020"), data.tokens("cash was up in the year"))
+
+
 class Parser(unittest.TestCase):
     def test_periods(self):
         last = data.period(2023, 4)
