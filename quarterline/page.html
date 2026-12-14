@@ -20,6 +20,8 @@
   .path { font-weight: 600; }
   .path b { color: var(--mark); }
   blockquote { margin: .25rem 0; opacity: .85; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+  th, td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; vertical-align: top; white-space: pre-wrap; }
 </style>
 </head>
 <body>
@@ -38,11 +40,14 @@
       </select>
     </label>
     <button type="submit" id="go">Ask</button>
+    <button type="button" id="compare">Compare all four methods</button>
+    <button type="button" id="csv" hidden>Download sources (CSV)</button>
   </div>
 </form>
 <div class="row examples" id="examples"></div>
 <div id="answer" role="status" aria-live="polite" hidden></div>
 <div id="cost"></div>
+<div id="table" aria-live="polite"></div>
 <div id="sources"></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -55,15 +60,51 @@ for (const text of [
   b.onclick = () => { $("q").value = text; $("form").requestSubmit(); };
   $("examples").append(b);
 }
+let shown = [];
+const ask = async arm => {
+  const reply = await (await fetch("/ask?" + new URLSearchParams({ q: $("q").value, arm }))).json();
+  if (reply.error) throw new Error(reply.error);
+  return reply;
+};
+const words = reply => reply.answer.trim().toLowerCase() === "unanswerable" ? "Not in the filings."
+  : reply.answer || "No model is available to word an answer. These are the figures found:";
+$("compare").onclick = async () => {
+  if (!$("form").reportValidity()) return;
+  $("compare").disabled = true;
+  const table = el("table"), head = table.insertRow();
+  for (const name of ["Method", "Answer", "Tokens in", "Excerpts"]) head.append(el("th", name));
+  $("table").replaceChildren(table);
+  for (const option of $("arm").options) {
+    const row = table.insertRow();
+    row.insertCell().textContent = option.text;
+    const cell = row.insertCell(); cell.textContent = "Reading…";
+    try {
+      const reply = await ask(option.value);
+      cell.textContent = words(reply);
+      row.insertCell().textContent = reply.prompt_tokens;
+      row.insertCell().textContent = reply.sources.length;
+    } catch (error) { cell.textContent = "Could not answer: " + error.message; }
+  }
+  $("compare").disabled = false;
+};
+$("csv").onclick = () => {
+  // a leading = + @ or - would run as a formula in a spreadsheet
+  const quote = v => `"${String(v ?? "").replace(/^[=+@-]/, "'$&").replaceAll('"', '""')}"`;
+  const rows = [["company and quarter", "metric", "value", "sentence", "transcript"]];
+  for (const s of shown) for (const [metric, value] of s.figures || [["", ""]])
+    rows.push([s.label, metric, value, s.sentence || s.text, s.url]);
+  const link = el("a");
+  link.href = URL.createObjectURL(new Blob([rows.map(r => r.map(quote).join(",")).join("\r\n")], { type: "text/csv" }));
+  link.download = "quarterline-sources.csv"; link.click(); URL.revokeObjectURL(link.href);
+};
 $("form").onsubmit = async event => {
   event.preventDefault();
-  $("go").disabled = true; $("sources").replaceChildren(); $("cost").textContent = "";
+  $("go").disabled = true; $("sources").replaceChildren(); $("cost").textContent = ""; $("csv").hidden = true; $("table").replaceChildren();
   $("answer").hidden = false; $("answer").textContent = "Reading the calls…";
   try {
-    const reply = await (await fetch("/ask?" + new URLSearchParams({ q: $("q").value, arm: $("arm").value }))).json();
-    if (reply.error) throw new Error(reply.error);
-    $("answer").textContent = reply.answer.trim().toLowerCase() === "unanswerable" ? "Not in the filings."
-      : reply.answer || "No model is available to word an answer. These are the figures found:";
+    const reply = await ask($("arm").value);
+    $("answer").textContent = words(reply);
+    shown = reply.sources; $("csv").hidden = !shown.length;
     $("cost").textContent = `${reply.seconds.toFixed(1)} s · ${reply.prompt_tokens} tokens in, ${reply.output_tokens} out · ${reply.sources.length} excerpts`;
     for (const s of reply.sources) {
       const card = el("article"), path = el("div", "", "path");

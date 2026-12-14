@@ -15,8 +15,10 @@ COPY benchmark ./benchmark
 COPY deploy ./deploy
 COPY run.py ./
 COPY cache/llm.sqlite ./cache/llm.sqlite
-RUN /opt/venv/bin/python benchmark/get_data.py && sh deploy/node.sh build && chmod -R a+rwX /app
+RUN /opt/venv/bin/python benchmark/get_data.py && sh deploy/node.sh build && rm -rf /tmp/hydra && chown -R 10001 /app
 ENV PYTHONUNBUFFERED=1 PORT=7860 HOST=0.0.0.0 QL_EMBED_MODEL=off QL_SPLIT=new
 EXPOSE 7860
 USER 10001
-CMD ["sh", "deploy/node.sh", "serve"]
+# the base image's entrypoint starts the database alone, so replace it
+ENTRYPOINT ["sh", "deploy/node.sh", "serve"]
+CMD []

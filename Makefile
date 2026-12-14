@@ -12,6 +12,9 @@ db:
 graph: data db
 	$(PY) -m quarterline.build --split new
 
+verify:
+	$(PY) -m benchmark.verify
+
 eval: graph
 	$(PY) -m benchmark.evaluate --split new
 

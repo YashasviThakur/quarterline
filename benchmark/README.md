@@ -14,7 +14,11 @@ the summary table (`.md`).
 | --- | --- |
 | `get_data.py` | downloads the data from the authors' repository |
 | `evaluate.py` | runs the arms and writes the rows and the table |
+| `verify.py` | re-grades the saved answers and adds 95% ranges; needs no model |
 | `score.py` | the grader: no LLM judge, so every mark can be checked by hand |
+
+The final run saved one file per budget: `results/new-349q-2000.*` and `results/new-349q-8000.*`; `base-40q.*` is the last
+check on the tuning questions before the code was frozen.
 
 ## The data
 
