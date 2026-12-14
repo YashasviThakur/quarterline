@@ -19,8 +19,33 @@ def interval(values, rng):
     return values.mean(), low, high
 
 
+def retrieval(path):
+    """The 10-K files hold the passages each arm ranked; the score is recomputed from those."""
+    runs = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        for k in (5, 10, 20):
+            recall = len(set(row["top"][:k]) & set(row["gold"])) / len(set(row["gold"]))
+            if abs(recall - row[f"recall@{k}"]) > 1e-9:
+                raise SystemExit(f"{path.name}: saved recall differs for {row['arm']} question {row['id']}")
+        runs.setdefault(row["arm"], {})[row["id"]] = row["recall@10"]
+    rng = np.random.default_rng(0)
+    print(f"\n{path.name}\n\n| arm | recall@10 (95% range) | graph minus this arm (95% range) |\n| --- | --- | --- |")
+    for arm, marks in runs.items():
+        ids = sorted(marks)
+        mean, low, high = interval([marks[i] for i in ids], rng)
+        gain = "-"
+        if arm != "graph" and "graph" in runs:
+            d, d_low, d_high = interval([runs["graph"][i] - marks[i] for i in ids], rng)
+            gain = f"{d * 100:+.1f} ({d_low * 100:+.1f} to {d_high * 100:+.1f}) points"
+        print(f"| {arm} | {mean * 100:.1f}% ({low * 100:.1f} to {high * 100:.1f}) | {gain} |")
+
+
 def main():
     for path in sorted((ROOT / "benchmark" / "results").glob("*.jsonl")):
+        if path.name.startswith("multihop"):
+            retrieval(path)
+            continue
         runs = {}
         for line in path.read_text(encoding="utf-8").splitlines():
             row = json.loads(line)

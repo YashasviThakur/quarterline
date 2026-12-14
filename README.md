@@ -15,29 +15,42 @@ The model runs on this machine (Ollama): no API bill, and the documents do not l
 
 2. **Ask.** Plain rules read the companies and quarters from the question. A company that is not in the
    filings is refused without calling the model. Otherwise the graph is walked from the company to the calls
-   of those quarters to their figures, and the model words the answer from them.
+   of those quarters to their figures. Those figures and the best text of the same calls go to the model, which
+   words the answer from them.
 3. **Check.** A code grader marks every gold value correct, refused or incorrect; extra figures count as
    incorrect.
 
 ## Results
 
-349 questions of the 2024 set, run once on frozen code (commit 45f0008). Same local model (`qwen3.5:4b`), same
-prompt, same 2,000-token budget for every method.
+349 questions of the 2024 set. Same local model (`qwen3.5:4b`), same prompt, same 2,000-token budget for every
+method.
 
 | method | correct (95% range) | refused | wrong | seconds per question | tokens in |
 | --- | --- | --- | --- | --- | --- |
-| **graph (HydraDB)** | **61.0%** (56.7 to 65.3) | 14.4% | 24.6% | 1.73 | 1,504 |
+| **graph + text (HydraDB)** | **65.4%** (61.2 to 69.6) | 10.9% | 23.7% | 1.40 | 1,418 |
+| graph only (HydraDB) | 61.0% (56.7 to 65.3) | 14.4% | 24.6% | 1.73 | 1,504 |
 | filtered text search | 60.8% (56.4 to 65.1) | 18.4% | 20.8% | 1.21 | 1,405 |
 | flat list of figures | 55.0% (50.3 to 59.7) | 25.3% | 19.7% | 1.61 | 2,008 |
 | plain vector RAG (baseline) | 36.4% (31.6 to 41.2) | 53.3% | 10.4% | 0.99 | 1,866 |
 
-- **Against plain vector RAG: +24.6 points** (95% range +20.1 to +29.1). The graph does better on 173
-  questions and worse on 18.
-- **Against filtered search: a tie** (+0.1, -4.2 to +4.4). Knowing which company and quarter to read is what
-  wins; walking the graph adds no accuracy over filtering text by them.
-- **The cost of answering more:** the graph gives more wrong answers than plain RAG (24.6% against 10.4%),
-  which mostly refuses.
-<!--8000-->
+**graph + text** gives half the budget to figures walked out of the graph and the rest to the filtered text.
+
+| graph + text against | difference in points (95% range) | questions better / worse |
+| --- | --- | --- |
+| plain vector RAG | **+29.0** (+24.7 to +33.5) | 175 / 13 |
+| filtered text search | +4.5 (+0.9 to +8.2) | 77 / 62 |
+| graph only | +4.4 (+1.5 to +7.5) | 65 / 39 |
+
+- **The graph alone only ties filtered search** (+0.1, -4.2 to +4.4). Knowing which company and quarter to read
+  is most of the win. The graph's figures and the text together do better than either.
+- **The cost of answering more:** 23.7% of answers are wrong, against 10.4% for plain RAG, which mostly refuses.
+
+**The order of work, so you can judge it.** The first four methods were run once on the 2024 questions on frozen
+code (commit 45f0008). Graph + text was designed after that run. We wrote down the rule first (keep it only if it
+beats both graph and filtered search on 200 of the 2020-2023 questions; it scored 66.1% against 58.6% and 57.2%)
+and then ran it once on 2024. Its 2024 number is therefore from a method chosen after we had seen the other 2024
+results, though nothing in it was tuned on them.
+<!--multihop-->
 
 No API cost: everything ran on one 6 GB laptop GPU. Building the graph from 480 transcripts took 1 h 46 min
 (about 13 seconds each), once.
@@ -91,7 +104,7 @@ Data: [ECT-QA](https://github.com/hanjiale/Temporal-GraphRAG), 480 transcripts o
 It is downloaded by `benchmark/get_data.py`, not stored here; the transcripts belong to their publishers.
 How to reproduce, the split and the grader: [benchmark/](benchmark/README.md).
 
-Four arms, same model, same prompt, same token budget (2,000 and 8,000):
+Five arms, same model, same prompt, same token budget (2,000 by default, 8,000 on the tuning set):
 
 | arm | what goes into the context |
 | --- | --- |
@@ -99,9 +112,10 @@ Four arms, same model, same prompt, same token budget (2,000 and 8,000):
 | `filtered` | chunks of the asked companies and quarters only, embeddings and BM25 (strong baseline) |
 | `facts` | the extracted figures as a flat list |
 | `graph` | figures reached through HydraDB |
+| `hybrid` | half the budget to the graph's figures, the rest to the filtered text |
 
 Protocol: everything is tuned on the 2020-2023 questions (`--split base`). The 2024 set (`--split new`, 349
-questions) is run once, at the end, with nothing changed afterwards.
+questions) is run once per method (see the order of work above).
 
 ## Limits
 

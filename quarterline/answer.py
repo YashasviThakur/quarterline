@@ -4,6 +4,7 @@ vector    embeddings over transcript chunks (the baseline the rules ask for)
 filtered  chunks of the asked companies and quarters, hybrid ranking, spread over the quarters (strong baseline)
 facts     the extracted figures as a flat list, no links, hybrid ranking
 graph     figures reached by walking Company -> Call -> Metric in HydraDB
+hybrid    half the budget to the graph's figures, the rest to the filtered text
 """
 import functools
 import time
@@ -12,7 +13,7 @@ from . import facts, graph, llm, parse
 from .data import calls, chunks, tokens
 from .rank import Index
 
-ARMS = ("vector", "filtered", "facts", "graph")
+ARMS = ("vector", "filtered", "facts", "graph", "hybrid")
 SYSTEM = """You answer a question about company earnings calls using only the excerpts.
 State each figure with its quarter, like "2021 Q1: 5.2%". Give nothing that was not asked, no explanation.
 If the excerpts do not contain the answer, reply with exactly: unanswerable"""
@@ -75,6 +76,12 @@ def fill(items, budget):
 
 async def retrieve(arm, question, split, budget, store=None):
     """The excerpts an arm puts in front of the model; None means the company is not in the filings."""
+    if arm == "hybrid":
+        figures = await retrieve("graph", question, split, budget // 2, store)
+        if figures is None:
+            return None
+        left = budget - sum(tokens(x["text"]) for x in figures)
+        return figures + await retrieve("filtered", question, split, left, store)
     if arm in ("vector", "facts"):
         items, index = chunk_index(split) if arm == "vector" else fact_index(split)
         order = index.rank(question, lexical=arm == "facts")

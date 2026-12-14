@@ -34,7 +34,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path != "/ask":
             return self.send(404, "text/plain", b"not found")
         args = dict(urllib.parse.parse_qsl(url.query))
-        question, arm = args.get("q", "").strip(), args.get("arm", "graph")
+        question, arm = args.get("q", "").strip(), args.get("arm", "hybrid")
         if not question or len(question) > 500 or arm not in answer.ARMS:
             return self.send(400, "application/json", b'{"error": "ask a question of up to 500 characters"}')
         try:

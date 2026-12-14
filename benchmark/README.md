@@ -5,7 +5,7 @@ Reproduces every number in the main README. Run from the project folder, after t
     python benchmark/get_data.py                       # ECT-QA: 480 transcripts and the question sets
     docker compose up -d
     python -m quarterline.build --split new            # transcripts -> graph (the slow step, model runs locally)
-    python -m benchmark.evaluate --split new           # all four arms, both budgets
+    python -m benchmark.evaluate --split new           # all arms, both budgets
 
 `make eval` does the same. Results land in `results/`: one row per question, arm and budget (`.jsonl`) and
 the summary table (`.md`).
@@ -17,8 +17,14 @@ the summary table (`.md`).
 | `verify.py` | re-grades the saved answers and adds 95% ranges; needs no model |
 | `score.py` | the grader: no LLM judge, so every mark can be checked by hand |
 
-The final run saved one file per budget: `results/new-349q-2000.*` and `results/new-349q-8000.*`; `base-40q.*` is the last
-check on the tuning questions before the code was frozen.
+Saved runs:
+
+| files | what was run |
+| --- | --- |
+| `new-349q-2000.*` | the first four arms on the 2024 questions, frozen code (commit 45f0008) |
+| `new-349q-hybrid.*` | the `hybrid` arm on the 2024 questions, added afterwards, run once |
+| `base-200q.*` | `filtered`, `graph`, `hybrid` on 200 tuning questions: the run that decided `hybrid` stays |
+| `base-40q.*` | all first four arms, 2,000 and 8,000 tokens, the last check before the code was frozen |
 
 ## The data
 

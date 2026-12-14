@@ -33,14 +33,15 @@
   <div class="row">
     <label>Method
       <select id="arm">
-        <option value="graph">Graph (HydraDB)</option>
+        <option value="hybrid">Graph + text (best)</option>
+        <option value="graph">Graph only (HydraDB)</option>
         <option value="filtered">Filtered text search</option>
         <option value="facts">Flat list of figures</option>
         <option value="vector">Plain vector search</option>
       </select>
     </label>
     <button type="submit" id="go">Ask</button>
-    <button type="button" id="compare">Compare all four methods</button>
+    <button type="button" id="compare">Compare all methods</button>
     <button type="button" id="csv" hidden>Download sources (CSV)</button>
   </div>
 </form>
