@@ -18,5 +18,11 @@ verify:
 eval: graph
 	$(PY) -m benchmark.evaluate --split new
 
+eval-10k: db
+	$(PY) -m benchmark.multihop_data
+	$(PY) -m benchmark.multihop extract
+	$(PY) -m benchmark.multihop build
+	$(PY) -m benchmark.multihop eval --split test
+
 app:
 	$(PY) run.py

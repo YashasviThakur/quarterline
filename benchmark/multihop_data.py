@@ -1,4 +1,4 @@
-"""A frozen slice of FinMultiHopQA (10-K filings): python -m benchmark.multihop_data <test.parquet>
+"""A frozen slice of FinMultiHopQA (10-K filings): python -m benchmark.multihop_data [test.parquet]
 
 The dataset ships one file, its `test` split (15,600 questions), and no train split. The slice is chosen
 before any system runs: 8 companies drawn with a fixed seed, every question whose evidence lies entirely in
@@ -10,10 +10,22 @@ import hashlib
 import json
 import random
 import sys
+import urllib.request
 
 from quarterline.data import ROOT
 
 SEED, COMPANIES, DEV = 20261215, 8, 150
+URL = "https://huggingface.co/datasets/domyn/FinMultiHopQA/resolve/main/data/test-00000-of-00001.parquet"
+
+
+def download():
+    target = ROOT / "data" / "multihop" / "test.parquet"
+    if not target.exists():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        part = target.with_suffix(".part")
+        urllib.request.urlretrieve(URL, part)
+        part.replace(target)
+    return target
 
 
 def main(source):
@@ -50,4 +62,4 @@ def main(source):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1] if len(sys.argv) > 1 else download())

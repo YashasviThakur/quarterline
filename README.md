@@ -6,6 +6,10 @@ For analysts who compare quarters and companies and have to show where every num
 Built on [HydraDB](https://github.com/hydra-db/hydradb) and [SelfGraph](https://github.com/hydra-db/selfgraph).
 The model runs on this machine (Ollama): no API bill, and the documents do not leave it.
 
+**Measured on two public benchmarks:** [earnings calls](#results): 65.4% of answers correct against 36.4% for plain
+vector RAG. [10-K filings](#second-benchmark-finding-the-evidence-in-10-k-filings): 66.3% of the evidence found
+against 50.3%.
+
 ## How it works
 
 1. **Build.** SelfGraph takes each transcript; a custom extractor asks the model for the figures in it and
@@ -50,7 +54,44 @@ code (commit 45f0008). Graph + text was designed after that run. We wrote down t
 beats both graph and filtered search on 200 of the 2020-2023 questions; it scored 66.1% against 58.6% and 57.2%)
 and then ran it once on 2024. Its 2024 number is therefore from a method chosen after we had seen the other 2024
 results, though nothing in it was tuned on them.
-<!--multihop-->
+## Second benchmark: finding the evidence in 10-K filings
+
+[FinMultiHopQA](https://huggingface.co/datasets/domyn/FinMultiHopQA) asks questions whose evidence sits in two or
+three passages of companies' annual reports. **802 questions** of its test split, scored by code on whether the
+evidence passages are retrieved. Same embeddings and passages for every method; no answering model and no judge.
+
+| method | recall@5 | recall@10 (95% range) | recall@20 | all evidence in top 10 |
+| --- | --- | --- | --- | --- |
+| **graph (HydraDB)** | **54.4%** | **66.3%** (63.9 to 68.6) | **77.3%** | **41.9%** |
+| embeddings + BM25 | 49.6% | 62.9% (60.5 to 65.4) | 75.5% | 38.5% |
+| filtered by company and year | 49.7% | 62.0% (59.6 to 64.5) | 75.4% | 35.7% |
+| plain vector RAG (baseline) | 40.1% | 50.3% (47.8 to 52.9) | 62.6% | 26.8% |
+
+Recall@10, graph minus: plain vector **+16.0 points** (+13.5 to +18.4), filtered +4.3 (+2.8 to +5.8), embeddings +
+BM25 +3.4 (+1.4 to +5.4).
+
+The graph is `Company -FILED {year}-> Passage -MENTIONS-> Name`, extracted with SelfGraph (the local model lists
+the names; one is kept only if the passage contains it) and stored in HydraDB. The `graph` method is filtered
+search plus two walks: from names the question spells out to the passages that mention them, and from the best
+passages through a shared name to others.
+
+What to know before comparing:
+
+- **It is a slice.** The dataset publishes only a test split (15,600 questions, 96 companies). We drew 8 companies
+  with a fixed seed and kept every question whose evidence is in their filings: 952, of which 150 (seeded) were
+  used for tuning and 802 scored once, on code frozen at commit a33c13e.
+- **The passage pool is the evidence pool.** It holds the 1,738 passages those questions cite, not whole filings,
+  which makes retrieval easier than on full 10-Ks, for every method alike.
+- **It measures retrieval, not answers.** The gold answers are free text and would need a model as judge.
+- The numbers cannot be compared with other published results, which use other company sets or metrics.
+
+    pip install pyarrow
+    python -m benchmark.multihop_data      # downloads the test file, rebuilds the frozen slice
+    python -m benchmark.multihop extract
+    docker compose up -d
+    python -m benchmark.multihop build
+    python -m benchmark.multihop eval --split test
+
 
 No API cost: everything ran on one 6 GB laptop GPU. Building the graph from 480 transcripts took 1 h 46 min
 (about 13 seconds each), once.
@@ -61,7 +102,7 @@ No API cost: everything ran on one 6 GB laptop GPU. Building the graph from 480 
     python -m benchmark.verify
 
 It re-grades every saved answer in `benchmark/results/` and recomputes the ranges. `make eval` reruns
-everything from the transcripts.
+everything from the transcripts (`make eval-10k` the second benchmark).
 
 ## Who it is for
 

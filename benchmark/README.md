@@ -26,6 +26,9 @@ Saved runs:
 | `base-200q.*` | `filtered`, `graph`, `hybrid` on 200 tuning questions: the run that decided `hybrid` stays |
 | `base-40q.*` | all first four arms, 2,000 and 8,000 tokens, the last check before the code was frozen |
 
+| `multihop_data.py` | FinMultiHopQA: downloads the test file and writes the frozen slice (`multihop_ids.json`) |
+| `multihop.py` | builds the 10-K graph and scores evidence retrieval (`results/multihop-{dev,test}.*`) |
+
 ## The data
 
 [ECT-QA](https://github.com/hanjiale/Temporal-GraphRAG): earnings-call transcripts of 24 companies, 2020-2024,
