@@ -6,6 +6,8 @@ For analysts who compare quarters and companies and have to show where every num
 Built on [HydraDB](https://github.com/hydra-db/hydradb) and [SelfGraph](https://github.com/hydra-db/selfgraph).
 The model runs on this machine (Ollama): no API bill, and the documents do not leave it.
 
+![The app answering a question: four quarters of Crocs' gross margin, each with its sentence and transcript](docs/app.png)
+
 **Measured on two public benchmarks:** [earnings calls](#results): 65.4% of answers correct against 36.4% for plain
 vector RAG. [10-K filings](#second-benchmark-finding-the-evidence-in-10-k-filings): 66.3% of the evidence found
 against 50.3%.

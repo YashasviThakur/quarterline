@@ -22,6 +22,9 @@
   blockquote { margin: .25rem 0; opacity: .85; }
   table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
   th, td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; vertical-align: top; white-space: pre-wrap; }
+  footer { border-top: 1px solid var(--line); margin-top: 2.5rem; font-size: .9rem; }
+  footer h2 { font-size: 1rem; margin: 1.25rem 0 .25rem; }
+  .note { opacity: .7; }
 </style>
 </head>
 <body>
@@ -50,7 +53,19 @@
 <div id="cost"></div>
 <div id="table" aria-live="polite"></div>
 <div id="sources"></div>
-<script>
+<footer>
+  <h2>Who it is for</h2>
+  <p>Equity research, investor relations and strategy teams who have to put a number from an earnings call in a
+    document and say where it came from. It can run on your own machine, so your documents stay there.</p>
+  <h2>How well it does</h2>
+  <table>
+    <tr><th>Public benchmark</th><th>Quarterline</th><th>Plain vector search</th></tr>
+    <tr><td>ECT-QA, 349 questions on 2024: correct answers</td><td><b>65.4%</b></td><td>36.4%</td></tr>
+    <tr><td>FinMultiHopQA 10-K slice, 802 questions: evidence found in the top 10</td><td><b>66.3%</b></td><td>50.3%</td></tr>
+  </table>
+  <p class="note">Measured with a local model; this site may word answers with a different one. The method, the
+    limits and every saved answer are in the <a href="https://github.com/YashasviThakur/quarterline">repository</a>.</p>
+</footer><script>
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
 for (const text of [
@@ -103,6 +118,7 @@ $("form").onsubmit = async event => {
   $("go").disabled = true; $("sources").replaceChildren(); $("cost").textContent = ""; $("csv").hidden = true; $("table").replaceChildren();
   $("answer").hidden = false; $("answer").textContent = "Reading the calls…";
   try {
+    history.replaceState(null, "", "?" + new URLSearchParams({ q: $("q").value, arm: $("arm").value }));  // a link to send a colleague
     const reply = await ask($("arm").value);
     $("answer").textContent = words(reply);
     shown = reply.sources; $("csv").hidden = !shown.length;
@@ -120,6 +136,12 @@ $("form").onsubmit = async event => {
     $("answer").textContent = "Could not answer: " + error.message;
   } finally { $("go").disabled = false; }
 };
+const linked = new URLSearchParams(location.search);
+if (linked.get("q")) {
+  $("q").value = linked.get("q").slice(0, 500);
+  if ([...$("arm").options].some(o => o.value === linked.get("arm"))) $("arm").value = linked.get("arm");
+  $("form").requestSubmit();
+}
 </script>
 </body>
 </html>
