@@ -34,7 +34,8 @@ def _key(*parts):
 
 def _post(url, body, headers=None):
     request = urllib.request.Request(url, json.dumps(body).encode(),
-                                     {"Content-Type": "application/json", **(headers or {})})
+                                     {"Content-Type": "application/json", "User-Agent": "quarterline/1.0",  # hosted APIs refuse urllib's
+                                      **(headers or {})})
     with urllib.request.urlopen(request, timeout=600) as reply:
         return json.load(reply)
 
