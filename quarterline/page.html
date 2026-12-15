@@ -120,7 +120,7 @@ $("form").onsubmit = async event => {
   try {
     history.replaceState(null, "", "?" + new URLSearchParams({ q: $("q").value, arm: $("arm").value }));  // a link to send a colleague
     const reply = await ask($("arm").value);
-    $("answer").textContent = words(reply);
+    $("answer").textContent = words(reply) + (reply.model_error ? "\n(" + reply.model_error + ")" : "");
     shown = reply.sources; $("csv").hidden = !shown.length;
     $("cost").textContent = `${reply.seconds.toFixed(1)} s · ${reply.prompt_tokens} tokens in, ${reply.output_tokens} out · ${reply.sources.length} excerpts`;
     for (const s of reply.sources) {

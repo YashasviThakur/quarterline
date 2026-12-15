@@ -109,11 +109,16 @@ async def answer(arm, question, split="base", budget=2000, store=None, model_opt
         return {"answer": "unanswerable", "sources": [], "seconds": round(retrieval, 3),
                 "prompt_tokens": 0, "output_tokens": 0}
     chosen = sorted(chosen, key=lambda x: (x["ticker"], x["period"]))
+    failed = ""
     try:
         reply = llm.chat(SYSTEM, "Excerpts:\n" + "\n".join(x["text"] for x in chosen) + f"\n\nQuestion: {question}")
-    except (OSError, KeyError):
+    except (OSError, KeyError) as error:
         if not model_optional:
             raise
+        body = error.read()[:200].decode("utf-8", "replace") if hasattr(error, "read") else ""
+        failed = f"{type(error).__name__} {getattr(error, 'code', '')} {body or error}".strip()[:300]
+        print("model call failed:", failed, flush=True)
         reply = {"text": "", "prompt_tokens": 0, "output_tokens": 0, "seconds": 0}
     return {"answer": reply["text"].strip(), "sources": chosen, "seconds": round(retrieval + reply["seconds"], 3),
-            "prompt_tokens": reply["prompt_tokens"], "output_tokens": reply["output_tokens"]}
+            "prompt_tokens": reply["prompt_tokens"], "output_tokens": reply["output_tokens"],
+            **({"model_error": failed} if failed else {})}
