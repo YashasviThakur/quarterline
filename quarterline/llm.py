@@ -8,6 +8,7 @@ import os
 import pathlib
 import sqlite3
 import time
+import urllib.error
 import urllib.request
 
 import numpy as np
@@ -45,9 +46,16 @@ def _generate(model, system, user, max_tokens, context):
     base = os.getenv("QL_BASE_URL")
     if base:
         extra = {"reasoning_effort": os.environ["QL_REASONING"]} if os.getenv("QL_REASONING") else {}
-        out = _post(base.rstrip("/") + "/chat/completions",
-                    {"model": model, "messages": messages, "temperature": 0, "max_tokens": max_tokens, **extra},
-                    {"Authorization": f"Bearer {os.environ['QL_API_KEY']}"})
+        for wait in (8, 15, 25, 0):  # a free hosted tier limits tokens per minute: wait and try again
+            try:
+                out = _post(base.rstrip("/") + "/chat/completions",
+                            {"model": model, "messages": messages, "temperature": 0, "max_tokens": max_tokens, **extra},
+                            {"Authorization": f"Bearer {os.environ['QL_API_KEY']}"})
+                break
+            except urllib.error.HTTPError as error:
+                if error.code != 429 or not wait:
+                    raise
+                time.sleep(wait)
         return (out["choices"][0]["message"]["content"] or "", out["usage"]["prompt_tokens"],
                 out["usage"]["completion_tokens"])
     out = _post(OLLAMA + "/api/chat", {
